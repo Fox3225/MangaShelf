@@ -1,0 +1,38 @@
+# Validação do MangaShelf 0.1.0
+
+Ambiente Windows x64 com Rust 1.100, Node 26, npm 11, Tauri 2, WebView2 159 e SQLite incorporado. Acervo sintético criado em perfil separado. A execução de interface usa Playwright com o contexto do WebView2 em modo offline. A máquina permaneceu conectada para a obtenção das dependências de compilação.
+
+## Resultados
+
+| Cenário | Resultado observado |
+| --- | --- |
+| Importar e reiniciar | Sete fontes válidas, três obras. Capas JPEG com conteúdo, segunda página decodificada para PDF, CBZ, CBR, EPUB fixo, EPUB de texto e duas pastas. Após reiniciar o processo, as sete posições e notas foram recuperadas. |
+| Aurora | Uma obra com volumes 01 PDF, 02 CBZ, 03 CBR e 04 EPUB. O botão de continuação abriu o CBZ depois da última página do PDF. |
+| Horizonte | Dois capítulos. O primeiro com 1.jpg, 2.png e 10.webp e o segundo com 001.jpeg e 002.JPG. A adição de 11.jpg atualizou a mesma fonte e preservou a página salva. |
+| EPUB | Teste de layout fixo com viewport e imagem local e teste ajustável com dois itens de texto. A âncora do parágrafo “Trecho 84” persistiu ao aumentar o tamanho de letra e fechar e reabrir o leitor. Na reinicialização, o perfil recuperou o identificador interno de trecho. |
+| Edição e filtro | A camada de catálogo aplicou tags, favorito e autores a várias obras e recuperou os dados após reiniciar. Na interface, edição em massa e busca Fantasia + Romance - Isekai retornaram as quatro obras do segundo ensaio após recarregar. Um teste unitário cobre explicitamente a exclusão de uma obra com Isekai. |
+| Duplicatas e realocação | Segunda varredura ignorou sete fontes. Um arquivo foi movido no diretório sintético. A rotina de religação manteve os identificadores e a posição. |
+| Falhas e cancelamento | Pasta ausente e CBZ inválido relatados separadamente durante a importação válida. Sinal de cancelamento interrompeu a varredura. A operação seguinte prosseguiu. |
+| Lixeira e restauração | Remoção lógica manteve a imagem original acessível. Backup do perfil de teste, prévia e restauração na base de teste. Capa personalizada, histórico e anotação recuperados. Integridade, chaves estrangeiras e reversão de uma transação inválida verificadas. |
+| Modos de leitura | Dois elementos de página carregados em modo duplo. A retomada de uma imagem alta manteve a distância de 1.800 px até o final. A altura total mudou em 107 px porque páginas distantes voltaram ao tamanho estimado. |
+| Pacotes | Instalador NSIS e ZIP extraídos em diretórios de teste. EXE do aplicativo e instalador do WebView2 comparados por SHA-256 em ambos. Arquivo portátil iniciado depois da extração. Biblioteca vazia, banco criado em Dados, licenças acessíveis offline. Janelas de 1280×820 e 800×600 inspecionadas. |
+
+Os cinco testes TypeScript e os três testes Rust passaram. A auditoria do npm terminou sem alertas. O Vite emitiu aviso de tamanho do módulo principal, com cerca de 832 kB antes da compressão. O código de validação e os acervos de exemplo ficam fora da distribuição.
+
+## Memória
+
+Em um CBZ de 180 páginas WebP sintéticas de 680 × 2.800 px, o teste navegou por oito pontos do livro. A soma dos conjuntos de trabalho do processo principal e dos subprocessos foi 508, 529, 546 e 550 MiB na execução final. A anterior registrou 548, 570, 583 e 591 MiB. Ao fim, havia uma imagem montada na área de leitura. A soma pode incluir memória compartilhada. São amostras, sem medição do pico absoluto. Uma obra real com imagens grandes e variadas pode consumir mais.
+
+## Verificações pendentes e limites
+
+- O NSIS foi compilado, extraído e verificado. Não foram executados instalação, atualização, desinstalação ou provisionamento do WebView2 em uma máquina limpa. O executável e o instalador do MangaShelf não estão assinados. A assinatura Microsoft do instalador do WebView2 foi validada.
+- Não foram alteradas as opções de inicialização do Windows do usuário, nem enviados arquivos reais à Lixeira do Windows. O teste Rust verificou a lista de remoção contra imagens não selecionadas, arquivos ocultos e arquivos alheios. A restauração testada foi de banco SQLite. A ida e volta por JSON, os diálogos nativos, a bandeja e a monitoração prolongada não tiveram teste completo.
+- Não houve ensaio com milhares de obras reais, todas as escalas de DPI, leitores de tela ou todas as variantes de compressão, documentos protegidos e layouts de editoras. O leitor de EPUB implementa um subconjunto de XHTML e estilos locais. O suporte RAR é o de rar-reader e não inclui arquivos divididos. Veja os limites no README.
+- O agrupamento depende dos nomes e metadados disponíveis. Arquivos iguais são comparados por conteúdo, enquanto pastas são identificadas pelo caminho e pelo índice de páginas. A organização de capítulos e volumes usa unidades diferenciadas por tipo e um vínculo de volume opcional. Não há um editor de hierarquias arbitrárias.
+- A edição em massa trabalha um campo por vez. As subtags são cadastradas como dados da tag e não expandem automaticamente os filtros. O calendário cobre um ano móvel. A meta configurável é diária, em minutos. O tempo exclui falta de foco e inatividade superior a um minuto.
+- A proteção por PIN e a privacidade são controles da interface. Os arquivos, banco e backups não são criptografados. Conserve uma cópia externa do acervo original.
+
+## Reproduzir
+
+Siga o README. O script `scripts/validate.ps1` cria um perfil novo, produz os arquivos de ensaio e valida a reabertura. O script `scripts/verify.ps1` usa 7-Zip para conferir os pacotes e iniciar a cópia portátil. A verificação de interface inicia a depuração local do WebView2 apenas no processo de ensaio. A distribuição não habilita essa porta.
+

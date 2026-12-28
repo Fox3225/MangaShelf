@@ -1,0 +1,38 @@
+param([ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$ProfileName=('ensaio-'+[Guid]::NewGuid().ToString('N')))
+$ErrorActionPreference='Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
+$env:MANGA_TEST=Join-Path (Get-Location) "build\$ProfileName"
+if(Test-Path $env:MANGA_TEST){throw "O perfil deve ser novo para evitar sobreposição de testes."}
+$env:VITE_VALIDATION="1"
+$env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $env:MANGA_TEST 'WebView'
+$exe='src-tauri/target/release/mangashelf.exe'
+function Invoke-MangaShelfTest([string]$Expected){
+  $report=Join-Path $env:MANGA_TEST 'report.json'
+  $p=Start-Process $exe -PassThru -WindowStyle Hidden
+  try {
+    for($i=0;$i -lt 70;$i++){
+      Start-Sleep -Seconds 1
+      if((Test-Path $report) -and ((Get-Content $report -Raw) -match '"ok"|"reiniciado"|"erro:')){break}
+    }
+    $text=Get-Content $report -Raw
+    $text
+    if(($text | ConvertFrom-Json)[-1] -ne $Expected){throw 'Falha no teste do WebView2'}
+    Copy-Item $report (Join-Path $env:MANGA_TEST "$Expected.json")
+    Remove-Item -LiteralPath $report
+  } finally { if(!$p.HasExited){$p.Kill();$p.WaitForExit()} }
+}
+try {
+  node scripts/fixtures.mjs $env:MANGA_TEST
+  if ($LASTEXITCODE) {throw "Dados de teste"}
+  npm.cmd run build
+  if ($LASTEXITCODE) {throw "Interface"}
+  cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-protocol,validation
+  if ($LASTEXITCODE) {throw "Aplicativo"}
+  Invoke-MangaShelfTest 'ok'
+  Invoke-MangaShelfTest 'reiniciado'
+  node scripts/ui.mjs $ProfileName $exe exercise
+  if ($LASTEXITCODE) {throw 'Teste de interface'}
+}finally{
+  Remove-Item Env:VITE_VALIDATION,Env:MANGA_TEST,Env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue
+}
+

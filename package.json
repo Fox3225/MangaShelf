@@ -1,0 +1,37 @@
+{
+  "name": "mangashelf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "test": "tsx --test tests/*.test.ts",
+    "package": "pwsh.exe -NoProfile -File scripts/runtime.ps1 && node scripts/licenses.mjs && tauri build --bundles nsis"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@tanstack/react-virtual": "^3.13.0",
+    "@tauri-apps/api": "^2.8.0",
+    "lucide-react": "^0.562.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@tauri-apps/cli": "^2.8.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "fflate": "^0.8.2",
+    "pdf-lib": "^1.17.1",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.7.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0"
+  }
+}
