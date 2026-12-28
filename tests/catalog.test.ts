@@ -13,6 +13,7 @@ import {
   pages,
   progress,
   formats,
+  trashMissing,
   type Source,
 } from "../src/model";
 const source = (
@@ -52,6 +53,42 @@ test("ZIP e RAR preservam o formato original e podem ser filtrados", () => {
     assert.ok(matches(work, { format }));
     assert.ok(!matches(work, { format: format === "ZIP" ? "CBZ" : "CBR" }));
   }
+});
+test("Remover ausentes mantém as unidades disponíveis e preserva o histórico na lixeira", () => {
+  const a = newWork("Aurora");
+  const b = newWork("Horizonte");
+  const keep = newUnit(source("CBZ"));
+  const lost = newUnit(source("ZIP"));
+  lost.page = 1;
+  lost.notes = [{ type: "Anotação", text: "Voltar", offset: 0, page: 1 }];
+  a.units = [keep, lost];
+  b.units = [newUnit(source("RAR"))];
+  const meta = {
+    settings: { watch: ["C:\\Pasta", "C:\\Manga"] },
+    history: [
+      { id: a.id, unit: lost.id },
+      { id: a.id, unit: keep.id },
+    ],
+  };
+  const result = trashMissing([a, b], meta, [
+    "c:/manga/aurora.zip",
+    b.units[0].src.path,
+    "C:\\Pasta\\",
+  ]);
+  const [active, split, whole] = result.changed;
+  assert.deepEqual(active.units, [keep]);
+  assert.equal(active.id, a.id);
+  assert.deepEqual(split.units, [lost]);
+  assert.ok(split.deleted && split.id !== a.id);
+  assert.deepEqual(whole, { ...b, deleted: true });
+  assert.deepEqual(result.meta.settings.watch, ["C:\\Manga"]);
+  assert.equal(result.meta.history[0].id, split.id);
+  assert.equal(result.meta.history[1].id, a.id);
+  assert.equal(a.units.length, 2);
+  assert.deepEqual(
+    trashMissing([split, whole], result.meta, [lost.src.path]).changed,
+    [],
+  );
 });
 test("Decimais, zeros e extras", () => {
   const items = [

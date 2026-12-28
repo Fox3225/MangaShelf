@@ -14,7 +14,8 @@ const child = spawn(
     windowsHide: true,
     env: {
       ...process.env,
-      MANGA_TEST: root,
+      MANGA_TEST:
+        process.argv[4] === "organize" ? resolve(root, "Dados") : root,
       MANGA_MANUAL: "1",
       WEBVIEW2_USER_DATA_FOLDER: resolve("build", "testweb-" + profile),
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
@@ -52,7 +53,15 @@ try {
   await wait(800);
   console.log(p.url(), (await p.locator("body").innerText()).slice(-720));
   await shot(profile);
-  if (process.argv[4] === "move") {
+  if (process.argv[4] === "organize") {
+    await (
+      await import("./organize-test.mjs")
+    ).exerciseOrganization(p, root, shot);
+  } else if (process.argv[4] === "missing") {
+    await (
+      await import("./missing.mjs")
+    ).missingSources(p, process.argv[5], shot);
+  } else if (process.argv[4] === "move") {
     await (
       await import("./move-unit.mjs")
     ).moveUnit(p, process.argv[5] === "missing");

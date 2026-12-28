@@ -52,13 +52,21 @@ fn images(p: &Path) -> Result<Vec<PathBuf>> {
 }
 pub fn scan(roots: Vec<String>) -> Result<V> {
     let mut paths = std::collections::BTreeSet::new();
+    let mut missing = vec![];
     let mut errors = vec![];
     let mut ignored = 0;
     for root in roots {
         let p = Path::new(&root);
-        if !p.exists() {
-            errors.push(format!("{root} — caminho ausente"));
-            continue;
+        match p.try_exists() {
+            Ok(true) => {}
+            Ok(false) => {
+                missing.push(root);
+                continue;
+            }
+            Err(e) => {
+                errors.push(format!("{root} — {e}"));
+                continue;
+            }
         }
         for item in WalkDir::new(p)
             .follow_root_links(false)
@@ -82,7 +90,55 @@ pub fn scan(roots: Vec<String>) -> Result<V> {
             }
         }
     }
-    Ok(json!({"paths":paths,"errors":errors,"ignored":ignored}))
+    Ok(json!({"paths":paths,"errors":errors,"missing":missing,"ignored":ignored}))
+}
+// A busca automática examina só os vizinhos imediatos de cada origem.
+// A recursão fica restrita às pastas escolhidas ou monitoradas.
+pub fn locate(v: &V) -> Result<V> {
+    use std::collections::{BTreeSet, HashSet};
+    let roots = serde_json::from_value(v["roots"].clone())?;
+    let result = scan(roots)?;
+    let mut paths: BTreeSet<PathBuf> = serde_json::from_value(result["paths"].clone())?;
+    let parents: BTreeSet<PathBuf> = serde_json::from_value(v["parents"].clone())?;
+    let excluded: HashSet<String> = serde_json::from_value(v["excluded"].clone())?;
+    let sizes: HashSet<u64> = serde_json::from_value(v["sizes"].clone())?;
+    for dir in parents {
+        if dir.parent().is_none() {
+            continue;
+        }
+        if let Ok(list) = fs::read_dir(&dir) {
+            for child in list.flatten() {
+                check()?;
+                let p = child.path();
+                if visible(&p) && ((v["folders"] == true && p.is_dir()) || book(&p)) {
+                    paths.insert(p);
+                }
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for p in paths {
+        check()?;
+        let Some(path) = p.to_str() else { continue };
+        if excluded.contains(&path.to_lowercase()) {
+            continue;
+        }
+        if p.is_dir() {
+            if v["folders"] != true {
+                continue;
+            }
+        } else if !p.metadata().is_ok_and(|m| sizes.contains(&m.len())) {
+            continue;
+        }
+        if let Ok(s) = inspect(path, "") {
+            if sizes.contains(&s["size"].as_u64().unwrap_or_default()) {
+                found.push(json!({"path":path, "hash":s["hash"], "format":s["format"],
+                    "size":s["size"], "names":if p.is_dir() {s["names"].clone()} else {json!([])}}));
+            }
+        }
+    }
+    check()?;
+    Ok(json!({"found":found, "errors":result["errors"], "missing":result["missing"]}))
 }
 fn safe(name: &str) -> bool {
     !name.contains([':', '\0'])

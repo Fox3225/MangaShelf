@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { UpdateDialog } from "./Updates";
+import { Organizer } from "./Organizer";
 import {
   Plus,
   Trash2,
@@ -24,12 +26,14 @@ import {
   initial,
 } from "./store";
 import { type Batch } from "./importer";
+import { MissingList, ResolveMissing, type Resolution } from "./MissingSources";
 import { call } from "./native";
 import {
   bulk,
   fields,
   formats,
   imageArchives,
+  pathKey,
   list,
   multi,
   statuses,
@@ -55,30 +59,69 @@ export const org: Record<string, string> = {
 };
 function ImportForm({ batch, roots }: { batch: Batch; roots: string[] }) {
   const [items, edit] = useState(batch.items);
+  const [missing, updateMissing] = useState(batch.missing);
+  const [retry, updateRoots] = useState(roots);
+  const [choice, choose] = useState<Resolution>();
+  if (choice) {
+    return (
+      <ResolveMissing
+        choice={choice}
+        suggestions={batch.replacements[choice.paths[0]]}
+        cancel={() => choose(undefined)}
+        done={(newPath) => {
+          const resolved = new Set(choice.paths.map(pathKey));
+          const remaining = missing.filter((p) => !resolved.has(pathKey(p)));
+          const pending = newPath
+            ? items.filter((c) => pathKey(c.src.path) !== pathKey(newPath))
+            : items;
+          updateMissing(remaining);
+          edit(pending);
+          updateRoots(
+            unique([
+              ...retry.filter((p) => !resolved.has(pathKey(p))),
+              ...(newPath ? [newPath] : []),
+            ]),
+          );
+          choose(undefined);
+          if (!remaining.length && !pending.length && !batch.errors.length)
+            modal();
+        }}
+      />
+    );
+  }
   return (
     <Dialog
       title="Revisar importação"
       footer={
         <>
-          <B onClick={() => modal()}>Cancelar</B>
-          <B
-            className="primary"
-            disabled={!items.some((x) => !x.skip && x.title.trim())}
-            onClick={() => accept({ ...batch, items })}
-          >
-            Importar {items.filter((x) => !x.skip).length} fontes
-          </B>
+          <B onClick={() => modal()}>{items.length ? "Cancelar" : "Fechar"}</B>
+          {!!items.length && (
+            <B
+              className="primary"
+              disabled={!items.some((x) => !x.skip && x.title.trim())}
+              onClick={() => accept({ ...batch, items, missing })}
+            >
+              Importar {items.filter((x) => !x.skip).length} fontes
+            </B>
+          )}
         </>
       }
     >
-      <p>
-        Use o mesmo título para agrupar volumes. Para separar, altere o título.
-        Os arquivos permanecem onde estão.
-      </p>
+      {!!items.length && (
+        <p>
+          Use o mesmo título para agrupar volumes. Para separar, altere o
+          título. Os arquivos permanecem onde estão.
+        </p>
+      )}
       <div className="hint">
         {items.length} encontradas • {batch.duplicates} repetidas •{" "}
         {batch.ignored} ignoradas • {batch.errors.length} erros
+        {!!missing.length &&
+          " • " +
+            missing.length +
+            (missing.length === 1 ? " ausente" : " ausentes")}
       </div>
+      {!!missing.length && <MissingList paths={missing} choose={choose} />}
       {items.map((c, i) => {
         const existing = state.works.some((w) =>
           w.units.some((u) => u.src.id === c.src.id),
@@ -127,11 +170,11 @@ function ImportForm({ batch, roots }: { batch: Batch; roots: string[] }) {
           {e}
         </p>
       ))}
-      {!!batch.errors.length && (
+      {(!!batch.errors.length || !!missing.length) && (
         <B
           onClick={() => {
             modal();
-            return startImport(roots);
+            return startImport(retry);
           }}
         >
           Tentar novamente
@@ -744,6 +787,10 @@ export function Forms() {
   const w = works.find((w) => w.id === m.id)!,
     ws = w ? [w] : works.filter((w) => selected.includes(w.id));
   switch (m.kind) {
+    case "update":
+      return <UpdateDialog />;
+    case "organize":
+      return <Organizer ids={m.ids} />;
     case "reveal":
       return <Reveal />;
     case "notices":
@@ -770,6 +817,14 @@ export function Forms() {
     }
     case "import":
       return <ImportForm batch={m.batch} roots={m.roots} />;
+    case "missing":
+      return (
+        <ResolveMissing
+          choice={m.choice}
+          cancel={() => modal()}
+          done={() => modal()}
+        />
+      );
     case "profile":
       return <Profile group={m.group} name={m.name} />;
     case "remove":

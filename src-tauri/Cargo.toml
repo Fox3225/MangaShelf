@@ -1,6 +1,6 @@
 [package]
 name = "mangashelf"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -20,6 +20,9 @@ rand_core = {version="0.6",features= ["getrandom"] }
 trash="5"
 winreg="0.55"
 anyhow="1"
+tauri-plugin-updater = "2"
+self-replace = "1"
+tempfile = "3"
 [features]
 custom-protocol= ["tauri/custom-protocol"]
 validation= []

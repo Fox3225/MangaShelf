@@ -56,6 +56,7 @@ import {
   updateMeta,
 } from "./store";
 import { B, Input } from "./ui";
+import { useReaderMouse } from "./useReaderMouse";
 export const modes = [
   "Individual",
   "Dupla",
@@ -478,6 +479,7 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
   useLayoutEffect(() => {
     restore();
   }, [opts, parts, ratios, continuous ? 0 : n, !flow && visible]);
+  useReaderMouse(box, flow, opts, cfg, capture);
   useEffect(() => {
     window.addEventListener("resize", restore);
     return () => window.removeEventListener("resize", restore);
@@ -647,6 +649,7 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
           else if (!fullscreen) controls(!show);
         }}
         onWheel={(e) => {
+          if (e.ctrlKey) return;
           const el = e.currentTarget;
           if (horizontal && el.scrollHeight <= el.clientHeight + 2) {
             el.scrollLeft += e.deltaY * (opts.rtl ? -1 : 1);

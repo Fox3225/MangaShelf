@@ -62,6 +62,7 @@ import { call, win } from "./native";
 import { Library, Detail, allowed } from "./Library";
 import { Forms } from "./Forms";
 import { Reader } from "./Reader";
+import { UpdateNotice } from "./Updates";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 const icons = new Map(
@@ -204,9 +205,11 @@ function App() {
     });
     const check = setInterval(() => {
       if (!state.ready || state.busy || state.modal || state.locked) return;
-      void missing();
-      if (pref().watch.length)
-        void startImport(pref().watch, true).catch(toast);
+      void missing()
+        .then(() => {
+          if (pref().watch.length) return startImport(pref().watch, true);
+        })
+        .catch(toast);
     }, 60000);
     function key(e: KeyboardEvent) {
       if (state.reader || state.locked || state.modal) return;
@@ -338,6 +341,7 @@ function App() {
                 </div>
                 <div className="grow" data-tauri-drag-region />
                 <div className="row tight">
+                  <UpdateNotice />
                   <B
                     icon={privateMode ? EyeOff : Eye}
                     label="Privacidade"

@@ -61,6 +61,7 @@ import {
   settings,
   readUnit,
   relink,
+  missing,
   profileNames,
   pref,
 } from "./store";
@@ -629,17 +630,44 @@ export function Detail({ w }: { w: Work }) {
             label="Editar volume ou capítulo"
             onClick={() => modal("unit", { id: w.id, unit: t.id })}
           />
-          <B
-            icon={FolderOpen}
-            label="Religar fonte"
-            onClick={() => relink(w, t)}
-          />
+          {t.src.error === "Ausente" && !w.deleted ? (
+            <div className="row wrap missingControls">
+              <B
+                icon={FolderOpen}
+                onClick={() =>
+                  modal("missing", {
+                    choice: { action: "replace", paths: [t.src.path] },
+                  })
+                }
+              >
+                Mudar caminho
+              </B>
+              <B
+                label="Remover ausente"
+                className="danger"
+                icon={Trash2}
+                onClick={() =>
+                  modal("missing", {
+                    choice: { action: "remove", paths: [t.src.path] },
+                  })
+                }
+              />
+            </div>
+          ) : (
+            <B
+              icon={FolderOpen}
+              label="Religar fonte"
+              onClick={() => relink(w, t)}
+            />
+          )}
           <B
             icon={RefreshCw}
             label="Tentar novamente"
             onClick={() => relink(w, t, false)}
           />
-          <B icon={BookOpen} label="Abrir" onClick={() => readUnit(t)} />
+          {t.src.error !== "Ausente" && (
+            <B icon={BookOpen} label="Abrir" onClick={() => readUnit(t)} />
+          )}
         </div>
       ))}
       <Shelf label="Obras semelhantes" ws={similar(allowed(works), w)} />
@@ -766,6 +794,21 @@ export function Library() {
             </B>
           )}
           {random(items)}
+          {screen === "Biblioteca" && !privateMode && (
+            <B
+              icon={Layers}
+              disabled={!!state.busy}
+              onClick={async () => {
+                await missing();
+                if (!state.modal && !state.busy)
+                  modal("organize", {
+                    ids: allowed(state.works).map((w) => w.id),
+                  });
+              }}
+            >
+              Organizar
+            </B>
+          )}
           <B
             icon={SlidersHorizontal}
             className={Object.values(filter).some(Boolean) ? "active" : ""}

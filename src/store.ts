@@ -4,6 +4,8 @@ import { analyze } from "./formats";
 import { integrate, scan, type Batch } from "./importer";
 import {
   refresh,
+  pathKey,
+  trashMissing,
   today,
   unique,
   type Work,
@@ -56,6 +58,7 @@ export const defaults: Props = {
   watch: [],
   cache: 512,
   auto: true,
+  updates: true,
   shortcuts: {
     next: "ArrowRight",
     prev: "ArrowLeft",
@@ -77,6 +80,7 @@ type State = {
   works: Work[];
   meta: Props;
   info: Props;
+  update: Props;
   screen: string;
   filter: Props;
   group?: string;
@@ -96,6 +100,7 @@ export let state: State = {
   works: [],
   meta: initial(),
   info: {},
+  update: {},
   screen: "Início",
   readerFullscreen: false,
   filter: {},
@@ -151,6 +156,14 @@ export function commit(
   meta?: Props,
   navigation?: Pick<State, "detail" | "modal">,
 ) {
+  applyChanges(works, meta, navigation);
+  return save(works, meta);
+}
+function applyChanges(
+  works: Work[],
+  meta?: Props,
+  navigation?: Pick<State, "detail" | "modal">,
+) {
   const changed = new Map(works.map((w) => [w.id, w]));
   const merged = works.length
     ? state.works.map((w) => {
@@ -164,6 +177,8 @@ export function commit(
     works: works.length ? [...merged, ...changed.values()] : state.works,
     meta: meta || state.meta,
   });
+}
+function save(works: Work[], meta?: Props) {
   queue = queue
     .catch(() => {})
     .then(() =>
@@ -181,6 +196,13 @@ export function commit(
 }
 export function patch(w: Work, data: Props) {
   return commit([{ ...findWork(w.id), ...data }]);
+}
+export async function commitOrganization(works: Work[], meta: Props) {
+  await flush();
+  await call("auto");
+  await save(works, meta);
+  applyChanges(works, meta);
+  set({ selected: [] });
 }
 export function updateMeta(p: Props) {
   return commit([], { ...state.meta, ...p });
@@ -220,20 +242,82 @@ export async function relink(w: Work, u: Unit, choose = true) {
       ? await call("folder")
       : (await call("files"))[0]
     : u.src.path;
-  if (!path) return;
+  if (path) await replacePath(u.src.path, path, w);
+}
+export function sourceAt(path: string) {
+  const key = pathKey(path);
+  for (const work of state.works) {
+    if (work.deleted) continue;
+    const unit = work.units.find((t) => pathKey(t.src.path) === key);
+    if (unit) return { work, unit };
+  }
+}
+export async function replacePath(old: string, input: string, work?: Work) {
+  const key = pathKey(old);
+  const w = work || sourceAt(old)?.work;
+  const u = w?.units.find((t) => pathKey(t.src.path) === key);
+  const watch: string[] = pref().watch;
+  const watched = watch.some((p) => pathKey(p) === key);
+  if (!u && !watched) throw Error("A origem não está mais cadastrada.");
+  const path = await call<string>("sourcePath", {
+    path: input.trim().replace(/^"(.*)"$/, "$1"),
+    folder: watched || u?.src.format === "Pasta",
+  });
   if (
+    u &&
     state.works.some((x) =>
       x.units.some(
-        (t) => t.id !== u.id && t.src.path.toLowerCase() === path.toLowerCase(),
+        (t) => t.id !== u.id && pathKey(t.src.path) === pathKey(path),
       ),
     )
   )
-    throw Error("Caminho já vinculado");
-  const item = await analyze(path, "", u.src.id);
-  if (item) {
-    await changeUnit(w, u, refresh(u, item.src));
-    toast("Fonte atualizada");
+    throw Error(
+      "Caminho já vinculado a outra unidade. Confira também a Lixeira.",
+    );
+  const changed: Work[] = [];
+  if (w && u) {
+    const item = await analyze(path, "", u.src.id);
+    if (!item) throw Error("Não foi possível ler a nova origem.");
+    const current = findWork(w.id);
+    const unit = current?.units.find(
+      (t) => t.id === u.id && pathKey(t.src.path) === key,
+    );
+    if (!unit) throw Error("A unidade mudou. Atualize a biblioteca.");
+    const updated = refresh(unit, item.src);
+    changed.push({
+      ...current,
+      units: current.units.map((t) => (t.id === u.id ? updated : t)),
+    });
   }
+  const meta = watched
+    ? {
+        ...state.meta,
+        settings: {
+          ...pref(),
+          watch: unique(watch.map((p) => (pathKey(p) === key ? path : p))),
+        },
+      }
+    : undefined;
+  await save(changed, meta);
+  applyChanges(changed, meta);
+  toast("Origem atualizada");
+  return path;
+}
+export async function removeMissing(paths: string[]) {
+  const absent = await call<string[]>("missing", { paths });
+  if (!paths.length || absent.length !== paths.length)
+    throw Error(
+      "Um caminho voltou a ficar disponível ou não pôde ser verificado. Atualize a biblioteca.",
+    );
+  const { changed, meta } = trashMissing(state.works, state.meta, paths);
+  await save(changed, meta);
+  const closeDetail = changed.some((w) => w.deleted && w.id === state.detail);
+  applyChanges(changed, meta, closeDetail ? { detail: undefined } : undefined);
+  toast(
+    changed.length
+      ? "Ausentes movidos para a Lixeira da biblioteca"
+      : "Monitoramento removido",
+  );
 }
 export async function missing() {
   const paths = state.works.flatMap((w) => w.units.map((u) => u.src.path));
@@ -306,7 +390,15 @@ export async function startImport(roots: string[], automatic = false) {
     if (automatic) {
       await accept(batch, true);
       if (batch.errors.length) toast(batch.errors[0]);
-    } else if (batch.items.length || batch.errors.length)
+      else if (Object.keys(batch.replacements).length)
+        toast(
+          "Possível nova origem encontrada. Confira em Biblioteca → Organizar.",
+        );
+    } else if (
+      batch.items.length ||
+      batch.errors.length ||
+      batch.missing.length
+    )
       modal("import", { batch, roots });
     else
       toast(
@@ -350,7 +442,9 @@ export async function rescan() {
   await startImport(
     unique([
       ...pref().watch,
-      ...state.works.flatMap((w) => w.units.map((u) => u.src.path)),
+      ...state.works
+        .filter((w) => !w.deleted)
+        .flatMap((w) => w.units.map((u) => u.src.path)),
     ]),
   );
 }

@@ -1,8 +1,15 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "MangaShelf",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "br.mangashelf.desktop",
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/Fox3225/MangaShelf/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI2MTZEQjFBNTJGNDNFMDkKUldRSlB2UlNHdHNXSnFSUGdiN3FsSWxqa1dUZ0N3YlR3UEdmZ3dUSVBYRlEyeUZLOHUyQ2JZL0YK",
+      "requireSignedVersion": true
+    }
+  },
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",

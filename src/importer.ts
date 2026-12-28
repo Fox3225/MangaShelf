@@ -1,5 +1,6 @@
 import { call, errorText } from "./native";
 import { analyze, type Candidate } from "./formats";
+import { contentKey, absent } from "./organization";
 import {
   fold,
   natural,
@@ -15,6 +16,8 @@ export type Batch = {
   duplicates: number;
   ignored: number;
   errors: string[];
+  missing: string[];
+  replacements: Record<string, string[]>;
   canceled?: boolean;
 };
 export async function scan(
@@ -23,14 +26,23 @@ export async function scan(
   onProgress: (p: string) => void,
   stopped: () => boolean,
 ) {
-  const b: Batch = { items: [], duplicates: 0, ignored: 0, errors: [] };
   await call("reset");
   const sources = works.flatMap((w) => w.units.map((u) => u.src)),
     hashes = new Set(sources.map((s) => s.hash)),
     byPath = new Map(sources.map((s) => [s.path.toLowerCase(), s]));
-  const { paths, errors, ignored } = await call("scan", { roots });
-  b.errors = errors;
-  b.ignored = ignored;
+  const { paths, errors, ignored, missing } = await call("scan", { roots });
+  const b: Batch = {
+    items: [],
+    duplicates: 0,
+    ignored,
+    errors,
+    missing,
+    replacements: {},
+  };
+  const lost = works
+    .filter((w) => !w.deleted)
+    .flatMap((w) => w.units.map((u) => u.src))
+    .filter((s) => absent(s) || missing.includes(s.path));
   paths.sort(natural);
   for (const [i, path] of paths.entries()) {
     if (stopped()) break;
@@ -43,6 +55,17 @@ export async function scan(
       if (!c) {
         b.duplicates++;
         continue;
+      }
+      if (!old && lost.length) {
+        const key = contentKey(c.src);
+        const matches = lost.filter((s) => key && contentKey(s) === key);
+        if (matches.length) {
+          for (const s of matches) {
+            (b.replacements[s.path] ??= []).push(path);
+            if (!b.missing.includes(s.path)) b.missing.push(s.path);
+          }
+          continue;
+        }
       }
       if (!old && hashes.has(c.src.hash)) {
         b.duplicates++;

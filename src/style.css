@@ -927,6 +927,52 @@ dialog .cover {
   border-top: 1px solid var(--edge);
   padding-top: 1rem;
 }
+.missingCard {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--card);
+}
+.missingCard .error {
+  font-weight: 650;
+  gap: 0.45rem;
+}
+.sourceSummary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.organizeTabs > button {
+  flex: 1 1 auto;
+}
+.missingCard {
+  overflow-wrap: anywhere;
+}
+.sourcePicker > .icon {
+  background: var(--card);
+}
+.sourceSummary .hint {
+  user-select: text;
+}
+.sourcePicker {
+  display: flex;
+  align-items: end;
+  gap: 0.7rem;
+}
+.sourcePicker .field {
+  flex: 1;
+  min-width: 0;
+}
+.unit:has(.missingControls) {
+  flex-wrap: wrap;
+}
+.unit:has(.missingControls) .grow {
+  min-width: min(12rem, 65%);
+}
+.missingControls .danger {
+  color: var(--heart);
+}
 .mini {
   width: 55px;
   height: 60px;
@@ -972,6 +1018,30 @@ dialog .cover {
 }
 .reader[data-fullscreen="true"] .viewport {
   scrollbar-width: none;
+}
+.viewport.magnifying,
+.viewport.magnifying * {
+  cursor: none;
+}
+.readerLens {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 4;
+  pointer-events: none;
+  width: clamp(170px, 32vh, 340px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid #ffffffeb;
+  border-radius: 50%;
+  background: #121217;
+  box-shadow:
+    0 3px 22px #0009,
+    0 0 0 1px #0008;
+}
+.readerLens img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
 }
 .reader .exitFullscreen {
   position: absolute;

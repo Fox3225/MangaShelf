@@ -1,4 +1,4 @@
-# Validação do MangaShelf 0.2.0
+# Validação do MangaShelf 0.3.0
 
 Ambiente Windows x64 com Rust 1.100, Node 26, npm 11, Tauri 2, WebView2 159 e SQLite incorporado. Acervo sintético criado em perfil separado. A execução de interface usa Playwright com o contexto do WebView2 em modo offline. A máquina permaneceu conectada para a obtenção das dependências de compilação.
 
@@ -20,17 +20,24 @@ Ambiente Windows x64 com Rust 1.100, Node 26, npm 11, Tauri 2, WebView2 159 e SQ
 | Falhas e cancelamento | Pasta ausente, CBZ inválido, ZIP sem imagens e RAR inválido relatados separadamente durante a importação válida. Sinal de cancelamento interrompeu a varredura. A operação seguinte prosseguiu. |
 | Lixeira e restauração | Remoção lógica manteve a imagem original acessível. Backup do perfil de teste, prévia e restauração na base de teste. Capa personalizada, histórico e anotação recuperados. Integridade, chaves estrangeiras e reversão de uma transação inválida verificadas. |
 | Modos de leitura | Dois elementos de página carregados em modo duplo. A retomada de uma imagem alta manteve a distância de 1.800 px até o final. A altura total mudou em 107 px porque páginas distantes voltaram ao tamanho estimado. |
-| Pacotes | Instalador NSIS e ZIP extraídos em diretórios de teste. EXE do aplicativo e instalador do WebView2 comparados por SHA-256 em ambos. Arquivo portátil iniciado depois da extração. Biblioteca vazia, banco criado em Dados, licenças acessíveis offline. Janelas de 1280×820 e 800×600 inspecionadas. |
+| Origens ausentes | A troca de uma pasta manteve a posição salva. A seleção de outra unidade já cadastrada gerou aviso. O cancelamento preservou a obra e a remoção transferiu apenas o capítulo ausente para a Lixeira. Uma nova varredura não repetiu o aviso. |
+| Remoção em lote | Em perfil isolado, a confirmação foi bloqueada quando uma das três origens reapareceu. Após verificar que todas estavam ausentes, dois capítulos foram para a Lixeira com as respectivas notas e uma pasta saiu do monitoramento. A integridade do banco e as chaves estrangeiras foram verificadas. |
+| Localização automática | Um arquivo CBZ com nome e caminho diferentes foi identificado pelo conteúdo. O teste encontrou duas cópias e selecionou a desejada. Após reabrir o aplicativo, a origem escolhida permaneceu vinculada. |
+| Mesclagem | A unidade ausente tinha 40% de progresso e a disponível tinha 0%. A prévia e a posição após reinício indicaram 40% na unidade disponível. Testes separados também verificaram a união de favoritos, coleções, notas e histórico e a preservação das outras unidades. |
+| Caminhos em massa | Dois arquivos ZIP e RAR foram associados à nova pasta e conferidos após recarregar. O teste de limite de diretório distinguiu pastas com prefixos semelhantes. |
+| Zoom e lupa | Ctrl com a roda levou o zoom de 100% a 110% e de volta a 100%. A lupa apareceu ao pressionar o botão direito e sumiu ao soltar. A página não mudou. |
+| Atualizações | Antes da publicação, o executável consultou o canal e indicou a ausência de uma atualização assinada. Desativar a verificação diária persistiu após reiniciar a interface. O verificador local aceitou o pacote final assinado, rejeitou a alteração de um byte e uma versão declarada divergente, e não ofereceu reinstalação da versão atual. |
+| Pacotes da versão 0.3.0 | Instalador NSIS e ZIP extraídos em diretórios de teste. EXE do aplicativo e instalador do WebView2 comparados por SHA-256 em ambos. Arquivo portátil iniciado depois da extração. Biblioteca vazia, banco criado em Dados, licenças acessíveis offline. Janelas de 1280×820 e 800×600 inspecionadas. |
 
-Os seis testes TypeScript e os quatro testes Rust passaram. A auditoria do npm terminou sem alertas. O Vite emitiu aviso de tamanho do módulo principal, com cerca de 834 kB antes da compressão. O código de validação e os acervos de exemplo ficam fora da distribuição.
+Os onze testes TypeScript e os cinco testes Rust passaram. A auditoria do npm terminou sem alertas. O Vite emitiu aviso de tamanho do módulo principal, com cerca de 857 kB antes da compressão. O código de validação e os acervos de exemplo ficam fora da distribuição.
 
 ## Memória
 
-Em um CBZ de 180 páginas WebP sintéticas de 680 × 2.800 px, o teste navegou por oito pontos do livro. A soma dos conjuntos de trabalho do processo principal e dos subprocessos foi 538, 565, 578 e 592 MiB. Ao fim, havia uma imagem montada na área de leitura. A soma pode incluir memória compartilhada. São amostras, sem medição do pico absoluto. Uma obra real com imagens grandes e variadas pode consumir mais.
+Em um CBZ de 180 páginas WebP sintéticas de 680 × 2.800 px, o teste navegou por oito pontos do livro. A soma dos conjuntos de trabalho do processo principal e dos subprocessos foi 552, 570, 583 e 600 MiB. Ao fim, havia uma imagem montada na área de leitura. A soma pode incluir memória compartilhada. São amostras, sem medição do pico absoluto. Uma obra real com imagens grandes e variadas pode consumir mais.
 
 ## Verificações pendentes e limites
 
-- O NSIS foi compilado, extraído e verificado. Não foram executados instalação, atualização, desinstalação ou provisionamento do WebView2 em uma máquina limpa. O executável e o instalador do MangaShelf não estão assinados. A assinatura Microsoft do instalador do WebView2 foi validada.
+- A troca do aplicativo em execução por uma versão futura e o reinício após uma atualização real do GitHub permanecem sem ensaio. O NSIS da versão 0.3.0 foi compilado, extraído e verificado. Não foram executados instalação, atualização, desinstalação ou provisionamento do WebView2 em uma máquina limpa. O executável e o instalador do MangaShelf não têm assinatura Authenticode. A assinatura Microsoft do instalador do WebView2 foi validada.
 - Não foram alteradas as opções de inicialização do Windows do usuário, nem enviados arquivos reais à Lixeira do Windows. O teste Rust verificou a lista de remoção contra imagens não selecionadas, arquivos ocultos e arquivos alheios. A restauração testada foi de banco SQLite. A ida e volta por JSON, os diálogos nativos, a bandeja e a monitoração prolongada não tiveram teste completo.
 - Não houve ensaio com milhares de obras reais, todas as escalas de DPI, leitores de tela ou todas as variantes de compressão, documentos protegidos e layouts de editoras. O leitor de EPUB implementa um subconjunto de XHTML e estilos locais. O suporte RAR é o de rar-reader e não inclui arquivos divididos. Veja os limites no README.
 - O agrupamento depende dos nomes e metadados disponíveis. Arquivos iguais são comparados por conteúdo, enquanto pastas são identificadas pelo caminho e pelo índice de páginas. A organização de capítulos e volumes usa unidades diferenciadas por tipo e um vínculo de volume opcional. Não há um editor de hierarquias arbitrárias.

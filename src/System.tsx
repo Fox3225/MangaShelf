@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Updates } from "./Updates";
 import {
   X,
   FolderPlus,
@@ -110,6 +111,7 @@ export function Settings() {
   return (
     <div className="settings stack">
       <h1>Configurações</h1>
+      <Updates />
       <details open>
         <summary>Aparência</summary>
         <div className="form">
@@ -357,7 +359,7 @@ export function Settings() {
       </details>
       <details>
         <summary>Sobre o MangaShelf</summary>
-        <p>Versão 0.2.0 · Windows x64</p>
+        <p>Versão 0.3.0 · Windows x64</p>
         <B
           onClick={async () =>
             modal("notices", {

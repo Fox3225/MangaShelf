@@ -121,6 +121,41 @@ export const today = (t = Date.now()) =>
     .toISOString()
     .slice(0, 10);
 export const unique = (a: string[]) => [...new Set(a.filter(Boolean))];
+export const pathKey = (path: string) =>
+  path.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
+
+// A lixeira guarda obras. Quando só uma parte sai, separe-a com os IDs
+// originais das unidades para manter as notas e o histórico recuperáveis.
+export function trashMissing(works: Work[], meta: Props, paths: string[]) {
+  const keys = new Set(paths.map(pathKey));
+  const changed: Work[] = [];
+  const moved = new Map<string, string>();
+  for (const w of works) {
+    if (w.deleted) continue;
+    const removed = w.units.filter((u) => keys.has(pathKey(u.src.path)));
+    if (!removed.length) continue;
+    if (removed.length === w.units.length) {
+      changed.push({ ...w, deleted: true });
+    } else {
+      const id = uid();
+      for (const unit of removed) moved.set(unit.id, id);
+      changed.push(
+        { ...w, units: w.units.filter((u) => !moved.has(u.id)) },
+        { ...w, id, units: removed, deleted: true },
+      );
+    }
+  }
+  const watch = meta.settings.watch.filter(
+    (p: string) => !keys.has(pathKey(p)),
+  );
+  const history = meta.history.map((entry: Props) =>
+    moved.has(entry.unit) ? { ...entry, id: moved.get(entry.unit) } : entry,
+  );
+  return {
+    changed,
+    meta: { ...meta, history, settings: { ...meta.settings, watch } },
+  };
+}
 export const textList = (v: any) =>
   Array.isArray(v) ? v.join(", ") : (v ?? "");
 export function parsed(path: string, folder = false) {

@@ -1,7 +1,6 @@
-param([string]$Executable)
+param([string]$Executable,[string]$Release='release')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-$release='release'
 $stage='build/dist-'+[guid]::NewGuid().ToString('N')
 $portable="$stage/MangaShelf-Portable"
 New-Item $portable,$release -ItemType Directory -Force | Out-Null

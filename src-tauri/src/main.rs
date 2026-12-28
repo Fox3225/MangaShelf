@@ -2,6 +2,7 @@
 mod cache;
 mod db;
 mod media;
+mod updates;
 use anyhow::{bail, ensure, Context, Result};
 use argon2::{password_hash::SaltString, Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use base64::Engine;
@@ -129,13 +130,26 @@ fn api(root: &Path, op: &str, v: V) -> Result<V> {
         }
         "reset" => media::STOP.store(false, SeqCst),
         "scan" => return media::scan(serde_json::from_value(v["roots"].clone())?),
+        "locate" => return media::locate(&v),
         "inspect" => return media::inspect(path, get(&v, "stamp")),
         "missing" => {
             let paths: Vec<String> = serde_json::from_value(v["paths"].clone())?;
             return Ok(json!(paths
                 .into_iter()
-                .filter(|p| !Path::new(p).exists())
+                .filter(|p| matches!(Path::new(p).try_exists(), Ok(false)))
                 .collect::<Vec<_>>()));
+        }
+        "sourcePath" => {
+            ensure!(
+                file.is_absolute() && !path.starts_with(['\\', '/']),
+                "Informe um caminho local completo."
+            );
+            let resolved = std::path::absolute(file)?;
+            ensure!(resolved.try_exists()?, "Caminho não encontrado.");
+            if v["folder"] == true {
+                ensure!(resolved.is_dir(), "Escolha uma pasta.");
+            }
+            return Ok(json!(resolved));
         }
         "load" => return db::load(&db::open(root)?),
         "save" => db::save(&mut db::open(root)?, v, false)?,
@@ -301,9 +315,26 @@ async fn bytes(app: tauri::AppHandle, v: V) -> Result<Response, String> {
 }
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let root = profile(app.handle());
             fs::create_dir_all(&root)?;
+            #[cfg(feature = "validation")]
+            if let (Some(folder), Some(_)) = (
+                std::env::var_os("MANGA_VERIFY_RELEASE"),
+                std::env::var_os("MANGA_TEST"),
+            ) {
+                let result = updates::validate(app.handle(), Path::new(&folder));
+                fs::write(
+                    root.join("signature.txt"),
+                    match result {
+                        Ok(()) => "ok".into(),
+                        Err(e) => format!("{e:#}"),
+                    },
+                )?;
+                app.handle().exit(0);
+                return Ok(());
+            }
             db::open(&root)?;
             LOCK.store(root.join("bloqueio").exists(), SeqCst);
             tauri::tray::TrayIconBuilder::new()
@@ -321,7 +352,12 @@ fn main() {
                 .build(app)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![call, bytes, cancel])
+        .invoke_handler(tauri::generate_handler![
+            call,
+            bytes,
+            cancel,
+            updates::update
+        ])
         .run(tauri::generate_context!())
         .expect("Erro ao iniciar MangaShelf")
 }

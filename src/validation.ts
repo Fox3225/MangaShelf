@@ -68,7 +68,8 @@ export async function validate() {
       root + "\\invalido.rar",
     ]);
     ensure(
-      batch.errors.length === 4 &&
+      batch.missing.join() === root + "\\ausente" &&
+        batch.errors.length === 3 &&
         batch.items.length === 9 &&
         batch.errors.some((e) => e.includes("Não há páginas compatíveis")) &&
         batch.errors.some((e) => e.includes("invalido.rar")),

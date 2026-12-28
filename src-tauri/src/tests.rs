@@ -12,6 +12,23 @@ fn sandbox() -> PathBuf {
     p
 }
 #[test]
+fn scan_separates_missing_paths_from_invalid_files() -> Result<()> {
+    let root = sandbox();
+    let absent = root.join("ausente.zip");
+    let corrupt = root.join("invalido.rar");
+    fs::write(&corrupt, b"invalid")?;
+    let result = media::scan(vec![
+        absent.to_string_lossy().into_owned(),
+        corrupt.to_string_lossy().into_owned(),
+    ])?;
+    assert_eq!(result["missing"], json!([absent]));
+    assert_eq!(result["paths"], json!([corrupt]));
+    assert_eq!(result["errors"], json!([]));
+    fs::remove_file(corrupt)?;
+    fs::remove_dir(root)?;
+    Ok(())
+}
+#[test]
 fn native_archives_are_read_in_place() -> Result<()> {
     use std::io::Write;
     let root = sandbox();

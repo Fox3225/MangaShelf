@@ -1,8 +1,9 @@
+param([string]$Release='release')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $seven='C:\Program Files\7-Zip\7z.exe'
 $out='build/verify-'+[guid]::NewGuid().ToString('N')
-foreach($pair in @(@('setup','release/MangaShelf-Setup-x64.exe'),@('zip','release/MangaShelf-Portable-x64.zip'))){
+foreach($pair in @(@('setup',"$Release/MangaShelf-Setup-x64.exe"),@('zip',"$Release/MangaShelf-Portable-x64.zip"))){
   $folder="$out/$($pair[0])"
   & $seven x $pair[1] "-o$folder" -y | Out-Null
   if($LASTEXITCODE){throw "Pacote inválido"}
@@ -10,7 +11,7 @@ foreach($pair in @(@('setup','release/MangaShelf-Setup-x64.exe'),@('zip','releas
   $app=$files | Where-Object Name -eq 'MangaShelf.exe'
   $runtime=$files | Where-Object Name -in 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe','WebView2Setup.exe'
   if(!$app -or !$runtime){throw "Arquivos ausentes em $folder"}
-  if((Get-FileHash $app.FullName).Hash -ne (Get-FileHash release/MangaShelf.exe).Hash){throw 'EXE divergente'}
+  if((Get-FileHash $app.FullName).Hash -ne (Get-FileHash "$Release/MangaShelf.exe").Hash){throw 'EXE divergente'}
   if((Get-FileHash $runtime.FullName).Hash -ne (Get-FileHash build/MicrosoftEdgeWebView2RuntimeInstallerX64.exe).Hash){throw 'Runtime divergente'}
   if($files | Where-Object Extension -eq '.sqlite'){throw 'Perfil deveria estar vazio'}
   "Hashes verificados em $folder"

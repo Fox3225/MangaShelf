@@ -19,3 +19,11 @@ Fundo #101014, lateral #15151A, cartões #1C1C24, seleção #292934, foco #8B5CF
     grupos  | estante seguinte
 
 Na primeira abertura a cena de leitura ocupa a área das estantes e recebe os dois caminhos de importação. A revisão do plano substituiu cartões de boas-vindas genéricos por uma única ilustração com composição de página de mangá. Com obras reais, as capas passam a dominar o espaço.
+
+## Organização e atualização na v0.3.0
+
+A varredura local em Rust procura origens adjacentes e percorre recursivamente as pastas monitoradas e as escolhidas para busca. A comparação de arquivos usa BLAKE3. Pastas usam a lista de nomes e a soma dos tamanhos, por isso os resultados são sugestões. A interface mostra uma prévia e pede confirmação. As alterações de organização passam pela fila de escrita, com backup antes de uma transação SQLite.
+
+O leitor trata a roda no painel da página. A lupa reutiliza a imagem já decodificada e acompanha o ponteiro enquanto o botão direito está pressionado. O gesto de zoom ajusta a visualização da obra, mantendo a posição do cursor sobre a página quando os limites de rolagem permitem.
+
+O comando nativo de atualização consulta o manifesto público do repositório. Antes de substituir o executável, o aplicativo confere o endereço da release, a versão oferecida ao usuário e a assinatura com a chave pública incluída na compilação. O perfil continua separado do executável. O verificador de ensaio é compilado apenas com a funcionalidade de validação.
