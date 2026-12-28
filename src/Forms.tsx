@@ -605,22 +605,26 @@ function UnitForm({ w, u }: { w: Work; u: Unit }) {
     pages = d.src.pages as string[];
   async function save() {
     const { target, ...value } = d;
-    let units = w.units.filter((t) => t.id !== u.id);
     if (!target.trim()) return;
     if (target === w.title) {
-      units = w.units.map((t) => (t.id === u.id ? (value as Unit) : t));
+      const units = w.units.map((t) => (t.id === u.id ? (value as Unit) : t));
       await patch(w, { units, manual: true });
-    } else {
-      const dest =
-        state.works.find((t) => !t.deleted && t.title === target) ||
-        newWork(target);
-      await commit([
+      modal();
+      return;
+    }
+    const units = w.units.filter((t) => t.id !== u.id);
+    const dest =
+      state.works.find((t) => !t.deleted && t.title === target) ||
+      newWork(target);
+    // O editor e a obra de origem deixam de apontar para a unidade juntos.
+    await commit(
+      [
         { ...w, units, deleted: !units.length },
         { ...dest, units: [...dest.units, value as Unit] },
-      ]);
-      set({ detail: dest.id });
-    }
-    modal();
+      ],
+      undefined,
+      { modal: undefined, detail: dest.id },
+    );
   }
   return (
     <Dialog
@@ -759,8 +763,10 @@ export function Forms() {
       return <Edit w={w} />;
     case "bulk":
       return <Bulk ws={ws} />;
-    case "unit":
-      return <UnitForm w={w} u={w.units.find((u) => u.id === m.unit)!} />;
+    case "unit": {
+      const unit = w?.units.find((u) => u.id === m.unit);
+      return w && unit ? <UnitForm w={w} u={unit} /> : null;
+    }
     case "import":
       return <ImportForm batch={m.batch} roots={m.roots} />;
     case "profile":

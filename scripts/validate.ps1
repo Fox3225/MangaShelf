@@ -32,6 +32,16 @@ try {
   Invoke-MangaShelfTest 'reiniciado'
   node scripts/ui.mjs $ProfileName $exe exercise
   if ($LASTEXITCODE) {throw 'Teste de interface'}
+  node scripts/ui.mjs $ProfileName $exe move
+  if ($LASTEXITCODE) {throw 'Edição de unidade disponível'}
+  $chapter=Join-Path $env:MANGA_TEST 'Acervo\Horizonte\Capítulo 02'
+  Rename-Item -LiteralPath $chapter -NewName 'Capítulo 02.offline'
+  try {
+    node scripts/ui.mjs $ProfileName $exe move missing
+    if ($LASTEXITCODE) {throw 'Edição de unidade ausente'}
+  } finally {
+    Rename-Item -LiteralPath "$chapter.offline" -NewName 'Capítulo 02'
+  }
 }finally{
   Remove-Item Env:VITE_VALIDATION,Env:MANGA_TEST,Env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue
 }

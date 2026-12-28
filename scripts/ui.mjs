@@ -52,7 +52,11 @@ try {
   await wait(800);
   console.log(p.url(), (await p.locator("body").innerText()).slice(-720));
   await shot(profile);
-  if (process.argv[4] === "smoke") {
+  if (process.argv[4] === "move") {
+    await (
+      await import("./move-unit.mjs")
+    ).moveUnit(p, process.argv[5] === "missing");
+  } else if (process.argv[4] === "smoke") {
     const assert = (await import("node:assert/strict")).default;
     await p.locator(".welcome").waitFor();
     assert.equal(await p.locator(".book").count(), 0);

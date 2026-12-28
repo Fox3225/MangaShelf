@@ -14,6 +14,8 @@ import {
   Heart,
   Images,
   List,
+  MoveHorizontal,
+  MoveVertical,
   MessageSquare,
   RotateCw,
   Settings2,
@@ -78,6 +80,10 @@ const initial = {
   line: 1.7,
   auto: true,
 };
+const fitButtons = [
+  { fit: "Altura", Icon: MoveVertical },
+  { fit: "Largura", Icon: MoveHorizontal },
+] as const;
 export function PageImage({
   s,
   n,
@@ -211,6 +217,7 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
     [panel, menu] = useState(""),
     [parts, content] = useState<Block[]>([]),
     [show, controls] = useState(true),
+    [exitVisible, showExit] = useState(false),
     [ratios, ratio] = useState<Props>({}),
     [finished, end] = useState(false),
     [note, write] = useState("");
@@ -224,11 +231,17 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
     timer = useRef(0),
     idle = useRef(Date.now()),
     hidden = useRef(0),
+    switchingScreen = useRef(false),
     restoring = useRef(true),
     clock = useRef(0);
   const horizontal = !flow && opts.mode === "Horizontal",
     web = !flow && opts.mode === "Webtoon",
     continuous = !flow && (web || opts.mode === "Vertical" || horizontal);
+  const fullscreen = state.readerFullscreen;
+  const visible = !fullscreen && (show || !!panel || !opts.auto || finished);
+  const rotated = opts.rotation % 180 !== 0;
+  const fitClass =
+    opts.fit === "Altura" ? "height" : opts.fit === "Largura" ? "width" : "fit";
   const double = !flow && opts.mode === "Dupla",
     pair =
       double &&
@@ -257,14 +270,46 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
   }
   function interact() {
     idle.current = Date.now();
+    if (state.readerFullscreen) return;
     controls(true);
     clearTimeout(hidden.current);
     hidden.current = window.setTimeout(() => controls(false), 3000);
+  }
+  async function changeFullscreen(enter: boolean) {
+    if (switchingScreen.current || state.readerFullscreen === enter) return;
+    switchingScreen.current = true;
+    showExit(false);
+    if (enter) {
+      clearTimeout(hidden.current);
+      menu("");
+      set({ readerFullscreen: true });
+    }
+    try {
+      await win.setFullscreen(enter);
+      if (!enter) {
+        set({ readerFullscreen: false });
+        interact();
+      }
+    } catch (error) {
+      set({ readerFullscreen: !enter });
+      if (enter) interact();
+      toast(error);
+    } finally {
+      switchingScreen.current = false;
+    }
   }
   function cfg(p: Props) {
     const value = { ...opts, ...p };
     configure(value);
     void patch(w, { prefs: value });
+  }
+  function chooseFit(fit: string) {
+    if (!continuous) {
+      pos.current.offset = 0;
+      if (box.current) box.current.scrollLeft = 0;
+      saveLater();
+    }
+    cfg({ fit, zoom: 100 });
   }
   function saveLater() {
     clearTimeout(timer.current);
@@ -411,7 +456,6 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
   });
   function close() {
     persist();
-    void win.setFullscreen(false);
     set({ reader: undefined });
   }
   function problem(msg: string) {
@@ -433,7 +477,11 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
   }, [n]);
   useLayoutEffect(() => {
     restore();
-  }, [opts, parts, ratios, continuous ? 0 : n]);
+  }, [opts, parts, ratios, continuous ? 0 : n, !flow && visible]);
+  useEffect(() => {
+    window.addEventListener("resize", restore);
+    return () => window.removeEventListener("resize", restore);
+  });
   useEffect(() => {
     interact();
     const id = setInterval(() => {
@@ -454,14 +502,12 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
         clock.current = 0;
       }
     }
-    window.addEventListener("resize", restore);
     return () => {
       clearInterval(id);
       clearTimeout(timer.current);
       clearTimeout(hidden.current);
       tick();
       release(s);
-      window.removeEventListener("resize", restore);
     };
   }, []);
   useEffect(() => {
@@ -474,11 +520,17 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
         return;
       const k = pref().shortcuts;
       interact();
+      if (
+        state.readerFullscreen &&
+        ["Escape", k.full, k.settings].includes(e.key)
+      ) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "Escape") {
         if (panel) menu("");
         else close();
-      } else if (e.key === k.full)
-        void win.isFullscreen().then((v) => win.setFullscreen(!v));
+      } else if (e.key === k.full) void changeFullscreen(true);
       else if (e.key === k.mark) mark("Marcador");
       else if (e.key === k.settings) menu("Ajustes");
       else if (e.key === k.next || e.key === k.prev)
@@ -520,7 +572,6 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
     on: (v: any) => cfg({ [k]: v }),
   });
   const toggle = (name: string) => menu(panel === name ? "" : name);
-  const visible = show || panel || !opts.auto || finished;
   const style = {
     "--zoom": opts.zoom / 100,
     "--gap": (opts.gap ?? 0) + "px",
@@ -528,9 +579,17 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
   } as CSSProperties;
   return (
     <div
-      className="reader"
+      className={flow ? "reader" : "reader fixedPages"}
+      data-fullscreen={fullscreen}
       style={style}
-      onMouseMove={interact}
+      onPointerMove={(e) => {
+        interact();
+        if (!fullscreen) return;
+        const nearExit =
+          e.clientY <= 104 && Math.abs(e.clientX - window.innerWidth / 2) <= 88;
+        if (exitVisible !== nearExit) showExit(nearExit);
+      }}
+      onPointerLeave={() => showExit(false)}
       onPointerDown={interact}
       onWheel={() => {
         idle.current = Date.now();
@@ -538,19 +597,14 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
     >
       <div
         className={
-          "viewport " +
-          (flow
-            ? "prose"
-            : continuous
-              ? horizontal
-                ? "horizontal"
-                : "vertical"
-              : "spread " +
-                (opts.fit === "Altura"
-                  ? "height"
-                  : opts.fit === "Largura"
-                    ? "width"
-                    : "fit"))
+          flow
+            ? "viewport prose"
+            : [
+                "viewport",
+                horizontal ? "horizontal" : continuous ? "vertical" : "spread",
+                fitClass,
+                rotated ? "rotated" : "",
+              ].join(" ")
         }
         ref={box}
         onScroll={capture}
@@ -590,11 +644,11 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
           const x = e.clientX / window.innerWidth;
           if (x < 0.22 || x > 0.78)
             scroll((x < 0.22 ? -1 : 1) * (opts.rtl ? -1 : 1));
-          else controls(!show);
+          else if (!fullscreen) controls(!show);
         }}
         onWheel={(e) => {
           const el = e.currentTarget;
-          if (horizontal) {
+          if (horizontal && el.scrollHeight <= el.clientHeight + 2) {
             el.scrollLeft += e.deltaY * (opts.rtl ? -1 : 1);
           } else if (
             !continuous &&
@@ -634,8 +688,9 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
                 data-page={i}
                 style={
                   {
-                    aspectRatio: ratios[i] || 0.68,
-                    ...(!continuous ? { "--count": active.length } : {}),
+                    aspectRatio: rotated
+                      ? 1 / (ratios[i] || 0.68)
+                      : ratios[i] || 0.68,
                   } as CSSProperties
                 }
               >
@@ -653,6 +708,16 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
               </div>
             ))}
       </div>
+      {fullscreen && exitVisible && (
+        <button
+          type="button"
+          className="exitFullscreen"
+          aria-label="Sair da tela cheia"
+          onClick={() => changeFullscreen(false)}
+        >
+          <X size={22} aria-hidden="true" />
+        </button>
+      )}
       {visible && (
         <>
           <header className="readtop">
@@ -663,6 +728,22 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
             </div>
             {!flow && (
               <>
+                <div
+                  className="fitButtons"
+                  role="group"
+                  aria-label="Enquadramento da página"
+                >
+                  {fitButtons.map(({ fit, Icon }) => (
+                    <B
+                      key={fit}
+                      label={"Ajustar à " + fit.toLowerCase()}
+                      aria-pressed={opts.fit === fit && opts.zoom === 100}
+                      onClick={() => chooseFit(fit)}
+                    >
+                      Fit <Icon size={16} aria-hidden="true" />
+                    </B>
+                  ))}
+                </div>
                 <B
                   icon={ZoomOut}
                   label="Afastar"
@@ -710,9 +791,7 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
             <B
               icon={Expand}
               label="Tela cheia"
-              onClick={async () =>
-                win.setFullscreen(!(await win.isFullscreen()))
-              }
+              onClick={() => changeFullscreen(true)}
             />
           </header>
           <footer className="readbottom">
@@ -753,7 +832,7 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
           </footer>
         </>
       )}
-      {panel && (
+      {!fullscreen && panel && (
         <aside className="readerPanel">
           <div className="row between">
             <h2>{panel}</h2>
@@ -808,7 +887,8 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
                   <Input
                     label="Ajustar à"
                     options={["Janela", "Altura", "Largura"]}
-                    {...bind("fit")}
+                    value={opts.fit}
+                    on={chooseFit}
                   />
                   <Input
                     label="Espaçamento"
@@ -965,7 +1045,7 @@ export function Reader({ work: w, unit: u }: { work: Work; unit: Unit }) {
           )}
         </aside>
       )}
-      {finished && (
+      {!fullscreen && finished && (
         <div className="finish stack">
           <h2>Leitura concluída</h2>
           {next && (

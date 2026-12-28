@@ -82,6 +82,7 @@ type State = {
   group?: string;
   detail?: string;
   reader?: string;
+  readerFullscreen: boolean;
   modal?: Props;
   toast: string;
   busy: string;
@@ -96,6 +97,7 @@ export let state: State = {
   meta: initial(),
   info: {},
   screen: "Início",
+  readerFullscreen: false,
   filter: {},
   toast: "",
   busy: "",
@@ -144,7 +146,11 @@ export const findWork = (id: string) => state.works.find((w) => w.id === id)!;
 export const pref = () => state.meta.settings as Props;
 let queue = Promise.resolve();
 export const flush = () => queue;
-export function commit(works: Work[] = [], meta?: Props) {
+export function commit(
+  works: Work[] = [],
+  meta?: Props,
+  navigation?: Pick<State, "detail" | "modal">,
+) {
   const changed = new Map(works.map((w) => [w.id, w]));
   const merged = works.length
     ? state.works.map((w) => {
@@ -154,6 +160,7 @@ export function commit(works: Work[] = [], meta?: Props) {
       })
     : [];
   set({
+    ...navigation,
     works: works.length ? [...merged, ...changed.values()] : state.works,
     meta: meta || state.meta,
   });

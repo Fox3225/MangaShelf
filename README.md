@@ -1,4 +1,4 @@
-# MangaShelf 0.1.0
+# MangaShelf 0.1.1
 
 Biblioteca e leitor local para Windows 10/11 x64. Interface em português brasileiro. O perfil inicial não contém obras. O aplicativo não exige conta, leitor externo nem serviço de rede.
 
@@ -7,6 +7,10 @@ Biblioteca e leitor local para Windows 10/11 x64. Interface em português brasil
 [**Baixar instalador offline**](https://github.com/Fox3225/MangaShelf/releases/latest/download/MangaShelf-Setup-x64.exe) · [Versão portátil](https://github.com/Fox3225/MangaShelf/releases/latest/download/MangaShelf-Portable-x64.zip) · [Executável avulso](https://github.com/Fox3225/MangaShelf/releases/latest/download/MangaShelf.exe)
 
 Consulte as [notas da versão e os hashes SHA-256](https://github.com/Fox3225/MangaShelf/releases/latest). Os arquivos para download ficam na seção **Releases**.
+
+**Atualização 0.1.1** — Corrige a tela preta ao salvar um capítulo ou volume em outra obra. Se isso ocorreu na versão anterior, confira a obra de destino antes de repetir a edição. O leitor agora oferece ajuste por altura e largura e tela cheia sem barras.
+
+Antes de atualizar, feche o aplicativo e faça um backup do perfil. Na versão portátil, extraia o ZIP em outra pasta e copie apenas o novo `MangaShelf.exe` para a pasta original, preservando `portable.flag` e `Dados`.
 
 ![Tela inicial do MangaShelf](docs/inicio.png)
 
@@ -28,7 +32,11 @@ O instalador do WebView2 é o Evergreen Standalone x64 da Microsoft. A compilaç
 
 ## Ler
 
-As setas mudam a página. Espaço, Page Down e Page Up percorrem a área visível. Home e End levam à primeira e última páginas. Esc fecha o painel ou volta à biblioteca. F11 alterna a tela cheia, M alterna o marcador e S abre os ajustes. Clique na periferia para avançar ou retroceder e no centro para alternar os controles.
+Na barra superior do leitor, **Fit ↕** ajusta a imagem à altura disponível e **Fit ↔** ocupa a largura disponível, com rolagem vertical para páginas altas. Os dois preservam as proporções, redefinem o zoom para 100% e salvam a escolha por obra. Para encaixar as duas dimensões ao mesmo tempo, use **Ajustes do leitor → Ajustar à → Janela**. O EPUB de texto ajustável usa controles de fonte e margens.
+
+Use **F11** ou o botão de tela cheia para ler sem barras nem painéis. Para voltar à janela, mova o ponteiro até o centro da borda superior e clique no **X** que aparece sobre a página. O botão desaparece quando o ponteiro se afasta. A rolagem e a navegação entre páginas continuam funcionando em tela cheia.
+
+As setas mudam a página. Espaço, Page Down e Page Up percorrem a área visível. Home e End levam à primeira e última páginas. M alterna o marcador. Na janela, Esc fecha o painel ou volta à biblioteca e S abre os ajustes. Clique na periferia para avançar ou retroceder e no centro para alternar os controles da janela.
 
 No sumário, use o trecho atual para uma anotação ou para escolher a capa. Os modos de página se aplicam a páginas fixas. Texto EPUB usa rolagem por trecho com âncora de item, bloco e caractere. Os controles de fonte, entrelinhas e margens não alteram a contagem de páginas físicas. A leitura fica inativa após 60 segundos sem interação ou quando a janela perde foco.
 
@@ -55,6 +63,7 @@ cargo test --release --manifest-path src-tauri/Cargo.toml
 pwsh.exe -NoProfile -File scripts/validate.ps1
 npm.cmd run package
 pwsh.exe -NoProfile -File scripts/distribute.ps1
+pwsh.exe -NoProfile -File scripts/verify.ps1
 ```
 
 O ensaio integrado requer o Rar.exe local em `C:\Program Files\WinRAR` exclusivamente para criar uma massa sintética de teste. O aplicativo distribuído usa rar-reader e não precisa do WinRAR. Os testes usam perfis temporários sob `build`, abrem o WebView2 isolado e registram os resultados e capturas. Gere a distribuição **depois** dos testes para substituir o binário com a feature de validação. Leia [a arquitetura](ARQUITETURA.md) e [a matriz de testes](VALIDACAO.md) no projeto.

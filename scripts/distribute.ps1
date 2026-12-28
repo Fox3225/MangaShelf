@@ -5,7 +5,8 @@ $release='release'
 $portable='build/MangaShelf-Portable'
 if(Test-Path "$portable/Dados"){throw 'Não inclua dados de perfil na distribuição.'}
 New-Item $portable,$release -ItemType Directory -Force | Out-Null
-$installer='src-tauri/target/release/bundle/nsis/MangaShelf_0.1.0_x64-setup.exe'
+$version=(Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
+$installer="src-tauri/target/release/bundle/nsis/MangaShelf_${version}_x64-setup.exe"
 if((Get-Item $installer).Length -lt (Get-Item build/MicrosoftEdgeWebView2RuntimeInstallerX64.exe).Length){throw 'Instalador sem runtime'}
 Copy-Item $installer "$release/MangaShelf-Setup-x64.exe"
 Copy-Item $Executable "$release/MangaShelf.exe"

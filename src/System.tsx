@@ -357,7 +357,7 @@ export function Settings() {
       </details>
       <details>
         <summary>Sobre o MangaShelf</summary>
-        <p>Versão 0.1.0 · Windows x64</p>
+        <p>Versão 0.1.1 · Windows x64</p>
         <B
           onClick={async () =>
             modal("notices", {

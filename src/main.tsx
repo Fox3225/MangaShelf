@@ -166,6 +166,7 @@ function App() {
       ready,
       locked,
       reader,
+      readerFullscreen,
       compact,
       works,
       detail,
@@ -187,7 +188,10 @@ function App() {
       set({ ready: true });
     });
     const listening = win.onDragDropEvent((e) => {
-      if (state.locked) return;
+      if (state.locked || state.readerFullscreen) {
+        hover(false);
+        return;
+      }
       hover(e.payload.type === "over" || e.payload.type === "enter");
       if (e.payload.type === "drop")
         void startImport(e.payload.paths).catch(toast);
@@ -405,7 +409,7 @@ function App() {
               unit={active.units.find((t) => t.id === reader)!}
             />
           )}
-          {busy && (
+          {busy && !readerFullscreen && (
             <div className="busy row">
               <Loader2 className="spin" size={18} />
               {busy}
@@ -414,11 +418,13 @@ function App() {
               </B>
             </div>
           )}
-          {drag && <div className="drag">Solte aqui para importar</div>}
-          {m && <Forms key={m.kind} />}
+          {drag && !readerFullscreen && (
+            <div className="drag">Solte aqui para importar</div>
+          )}
+          {m && !readerFullscreen && <Forms key={m.kind} />}
         </>
       )}
-      {msg && !m && (
+      {msg && !m && !readerFullscreen && (
         <div role="status" className="toast">
           {msg}
         </div>
