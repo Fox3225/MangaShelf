@@ -24,12 +24,18 @@ function Invoke-MangaShelfTest([string]$Expected){
 try {
   node scripts/fixtures.mjs $env:MANGA_TEST
   if ($LASTEXITCODE) {throw "Dados de teste"}
+  $packs=Join-Path $env:MANGA_TEST 'Acervo\Pacotes'
+  $hashes=(Get-ChildItem -LiteralPath $packs -File | Get-FileHash).Hash
   npm.cmd run build
   if ($LASTEXITCODE) {throw "Interface"}
   cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-protocol,validation
   if ($LASTEXITCODE) {throw "Aplicativo"}
   Invoke-MangaShelfTest 'ok'
   Invoke-MangaShelfTest 'reiniciado'
+  if ((Get-ChildItem -LiteralPath $packs -Force).Count -ne 2 -or
+      (Compare-Object $hashes (Get-ChildItem -LiteralPath $packs -File | Get-FileHash).Hash)) {
+    throw 'A leitura extraiu ou alterou arquivos no acervo.'
+  }
   node scripts/ui.mjs $ProfileName $exe exercise
   if ($LASTEXITCODE) {throw 'Teste de interface'}
   node scripts/ui.mjs $ProfileName $exe move

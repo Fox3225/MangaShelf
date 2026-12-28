@@ -170,7 +170,7 @@ pub fn validate_catalog(data: &V) -> Result<()> {
             ensure!(
                 matches!(
                     src["format"].as_str(),
-                    Some("PDF" | "Pasta" | "CBZ" | "CBR" | "EPUB")
+                    Some("PDF" | "Pasta" | "CBZ" | "CBR" | "ZIP" | "RAR" | "EPUB")
                 ),
                 "Formato inválido"
             );

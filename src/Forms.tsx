@@ -29,6 +29,7 @@ import {
   bulk,
   fields,
   formats,
+  imageArchives,
   list,
   multi,
   statuses,
@@ -649,7 +650,7 @@ function UnitForm({ w, u }: { w: Work; u: Unit }) {
       </div>
       <Art label="Capa da unidade" {...bind(d, put, "art")} />
       <Input label="Concluída" type="checkbox" {...bind(d, put, "done")} />
-      {["Pasta", "CBR", "CBZ"].includes(u.src.format) && (
+      {(u.src.format === "Pasta" || imageArchives.includes(u.src.format)) && (
         <>
           <h3>Ordem das páginas</h3>
           {pages.map((p, i) => (

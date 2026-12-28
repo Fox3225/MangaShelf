@@ -60,20 +60,44 @@ export async function validate() {
       await log("reiniciado");
       return true;
     }
-    const batch = await run([acervo, root + "\\falha.cbz", root + "\\ausente"]);
+    const batch = await run([
+      acervo,
+      root + "\\falha.cbz",
+      root + "\\ausente",
+      root + "\\sem-paginas.zip",
+      root + "\\invalido.rar",
+    ]);
     ensure(
-      batch.errors.length === 2 && batch.items.length === 7,
+      batch.errors.length === 4 &&
+        batch.items.length === 9 &&
+        batch.errors.some((e) => e.includes("Não há páginas compatíveis")) &&
+        batch.errors.some((e) => e.includes("invalido.rar")),
       "Falhas isoladas " + JSON.stringify(batch.errors),
     );
     await log(batch.errors);
     let works = integrate([], batch.items);
     ensure(
-      works.length === 3 &&
+      works.length === 4 &&
         works
           .find((w) => w.title === "Aurora")
           ?.units.map((u) => u.src.format)
           .join() === "PDF,CBZ,CBR,EPUB",
       "Aurora",
+    );
+    const packs = works.find((w) => w.title === "Viagem")!;
+    ensure(
+      packs.units.map((u) => u.src.format).join() === "ZIP,RAR" &&
+        packs.units.every(
+          (u) =>
+            u.src.pages.join() ===
+            "Parte 1/1.jpg,Parte 1/2.png,Parte 1/10.webp",
+        ),
+      "ZIP e RAR com subpastas e ordem natural",
+    );
+    const direct = await run(packs.units.map((u) => u.src.path));
+    ensure(
+      direct.items.length === 2 && !direct.errors.length,
+      "Importação direta de ZIP e RAR",
     );
     const horizon = works.find((w) => w.title === "Horizonte")!;
     ensure(
@@ -122,8 +146,8 @@ export async function validate() {
     await call("save", { works, meta });
     await call("check");
     const again = await run([acervo], works);
-    ensure(again.duplicates === 7 && again.items.length === 0, "Duplicatas");
-    await log("Sete fontes repetidas ignoradas");
+    ensure(again.duplicates === 9 && again.items.length === 0, "Duplicatas");
+    await log("Nove fontes repetidas ignoradas");
     const src = horizon.units[0].src,
       original = (await read(src.path, src.pages[0])).byteLength;
     await call("save", { works: [{ ...horizon, deleted: true }] });

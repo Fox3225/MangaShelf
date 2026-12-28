@@ -1,13 +1,20 @@
-param([string]$Executable='src-tauri/target/release/mangashelf.exe')
+param([string]$Executable)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $release='release'
-$portable='build/MangaShelf-Portable'
-if(Test-Path "$portable/Dados"){throw 'Não inclua dados de perfil na distribuição.'}
+$stage='build/dist-'+[guid]::NewGuid().ToString('N')
+$portable="$stage/MangaShelf-Portable"
 New-Item $portable,$release -ItemType Directory -Force | Out-Null
 $version=(Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
 $installer="src-tauri/target/release/bundle/nsis/MangaShelf_${version}_x64-setup.exe"
 if((Get-Item $installer).Length -lt (Get-Item build/MicrosoftEdgeWebView2RuntimeInstallerX64.exe).Length){throw 'Instalador sem runtime'}
+if(!$Executable){
+  # O Tauri marca a cópia que vai no NSIS. Distribua essa mesma cópia nos três formatos.
+  & 'C:\Program Files\7-Zip\7z.exe' e $installer 'mangashelf.exe' "-o$stage" -y | Out-Null
+  if($LASTEXITCODE){throw 'Falha ao obter o executável do instalador'}
+  $Executable="$stage/mangashelf.exe"
+}
+if((Get-Item -LiteralPath $Executable).VersionInfo.ProductVersion -ne $version){throw 'Versão divergente do instalador'}
 Copy-Item $installer "$release/MangaShelf-Setup-x64.exe"
 Copy-Item $Executable "$release/MangaShelf.exe"
 Copy-Item "$release/MangaShelf.exe" $portable

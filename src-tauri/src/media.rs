@@ -10,6 +10,7 @@ use std::{
 use walkdir::WalkDir;
 const LIMIT: u64 = 96 << 20;
 const TOTAL: u64 = 8 << 30;
+pub const BOOK_EXTENSIONS: &[&str] = &["pdf", "cbz", "cbr", "zip", "rar", "epub"];
 pub static STOP: AtomicBool = AtomicBool::new(false);
 pub fn check() -> Result<()> {
     ensure!(!STOP.load(Ordering::Relaxed), "Importação cancelada");
@@ -25,7 +26,7 @@ pub fn photo(p: &Path) -> bool {
     matches!(ext(p).as_str(), "jpg" | "jpeg" | "webp" | "png")
 }
 fn book(p: &Path) -> bool {
-    matches!(ext(p).as_str(), "cbr" | "cbz" | "epub" | "pdf")
+    BOOK_EXTENSIONS.contains(&ext(p).as_str())
 }
 fn visible(p: &Path) -> bool {
     let name = p.file_name().unwrap_or_default().to_string_lossy();
@@ -97,7 +98,7 @@ fn rar(p: &Path) -> Result<rar_reader::Archive<File>> {
     l.max_total_size = TOTAL;
     Ok(
         rar_reader::Archive::with_limits(File::open(p)?, l).map_err(|e| {
-            anyhow::anyhow!("CBR danificado, protegido por senha ou variante incompatível ({e})")
+            anyhow::anyhow!("Arquivo RAR/CBR danificado, protegido por senha ou incompatível ({e})")
         })?,
     )
 }
@@ -157,16 +158,16 @@ pub fn inspect(path: &str, old: &str) -> Result<V> {
             Ok(())
         };
         match format.as_str() {
-            "CBR" => {
+            "CBR" | "RAR" => {
                 let ar = rar(p)?;
                 for e in ar.entries() {
-                    ensure!(!e.encrypted, "CBR protegido por senha");
+                    ensure!(!e.encrypted, "{format} protegido por senha");
                     if e.is_file() && e.sanitized_path().is_ok() {
                         add(e.name.clone(), e.size)?;
                     }
                 }
             }
-            "CBZ" | "EPUB" => {
+            "CBZ" | "ZIP" | "EPUB" => {
                 let mut z = zip::ZipArchive::new(File::open(p)?).context("Pacote ZIP inválido")?;
                 ensure!(z.len() <= 30000, "Pacote com mais de 30 mil entradas");
                 for i in 0..z.len() {
@@ -206,7 +207,7 @@ pub fn read(path: &str, name: &str, start: u64, length: u64) -> Result<Vec<u8>> 
             f.seek(SeekFrom::Start(start))?;
             f.take(length).read_to_end(&mut out)?;
         }
-        "cbz" | "epub" => {
+        "cbz" | "zip" | "epub" => {
             ensure!(safe(name), "Entrada inválida");
             let mut ar = zip::ZipArchive::new(File::open(p)?)?;
             let key = if ar.index_for_name(name).is_some() {
@@ -218,7 +219,8 @@ pub fn read(path: &str, name: &str, start: u64, length: u64) -> Result<Vec<u8>> 
             ensure!(file.size() <= LIMIT, "Entrada grande demais");
             file.take(LIMIT + 1).read_to_end(&mut out)?;
         }
-        "cbr" => {
+        "cbr" | "rar" => {
+            ensure!(safe(name), "Entrada inválida");
             let mut ar = rar(p)?;
             let i = ar
                 .entries()
@@ -227,7 +229,7 @@ pub fn read(path: &str, name: &str, start: u64, length: u64) -> Result<Vec<u8>> 
                 .context("Página ausente")?;
             ensure!(ar.entries()[i].size <= LIMIT, "Entrada grande demais");
             ar.extract(i, &mut out)
-                .context("CBR danificado ou compressão incompatível")?;
+                .context("Arquivo RAR/CBR danificado ou compressão incompatível")?;
         }
         _ => {
             ensure!(photo(p), "Tipo de arquivo inválido");

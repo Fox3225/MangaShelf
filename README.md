@@ -1,4 +1,4 @@
-# MangaShelf 0.1.1
+# MangaShelf 0.2.0
 
 Biblioteca e leitor local para Windows 10/11 x64. Interface em português brasileiro. O perfil inicial não contém obras. O aplicativo não exige conta, leitor externo nem serviço de rede.
 
@@ -8,7 +8,7 @@ Biblioteca e leitor local para Windows 10/11 x64. Interface em português brasil
 
 Consulte as [notas da versão e os hashes SHA-256](https://github.com/Fox3225/MangaShelf/releases/latest). Os arquivos para download ficam na seção **Releases**.
 
-**Atualização 0.1.1** — Corrige a tela preta ao salvar um capítulo ou volume em outra obra. Se isso ocorreu na versão anterior, confira a obra de destino antes de repetir a edição. O leitor agora oferece ajuste por altura e largura e tela cheia sem barras.
+**Novidade na versão 0.2.0** — Abra mangás em `.zip` e `.rar` sem renomear os arquivos nem extrair as páginas para uma pasta. Use **Importar arquivos**, arraste o pacote para a janela ou adicione a pasta onde ele está.
 
 Antes de atualizar, feche o aplicativo e faça um backup do perfil. Na versão portátil, extraia o ZIP em outra pasta e copie apenas o novo `MangaShelf.exe` para a pasta original, preservando `portable.flag` e `Dados`.
 
@@ -24,11 +24,17 @@ O instalador do WebView2 é o Evergreen Standalone x64 da Microsoft. A compilaç
 
 ## Organizar
 
-1. Importe arquivos PDF, CBZ, CBR, EPUB ou uma pasta com JPG, JPEG, PNG ou WEBP. Soltar um arquivo de imagem indexa a pasta que o contém. A prévia permite ignorar itens, corrigir a unidade e usar um título comum para agrupar volumes.
+1. Importe arquivos PDF, CBZ, CBR, ZIP, RAR, EPUB ou uma pasta com JPG, JPEG, PNG ou WEBP. Soltar um arquivo de imagem indexa a pasta que o contém. A prévia permite ignorar itens, corrigir a unidade e usar um título comum para agrupar volumes.
 2. Abra a capa e edite a obra. Para mover uma unidade para outra obra, edite a unidade e informe o título de destino. Para religar um caminho, use o botão de pasta na linha da unidade. As setas mudam a ordem sem renomear arquivos.
 3. Ctrl ou Shift com clique seleciona várias obras. A edição em massa exibe os valores antes e depois de cada campo. Em **Filtros**, combine E, OU e NÃO. A busca aceita, por exemplo, `Fantasia + Romance - Isekai`.
 4. Configurações abre pela engrenagem ou Ctrl + vírgula. Defina pastas monitoradas, cores, controle de cache e senha. O monitor verifica as pastas a cada minuto com o aplicativo aberto. A lixeira interna mantém as referências e impede que a próxima varredura recrie as obras removidas.
 5. **Excluir do computador** exibe a lista e exige uma segunda confirmação nativa. Para fontes em pastas, somente imagens indexadas diretamente naquela pasta entram na lista. Os outros arquivos e subdiretórios ficam fora.
+
+### Mangás em ZIP e RAR
+
+Cada arquivo vira uma unidade de leitura. O leitor encontra imagens JPG, JPEG, PNG e WEBP inclusive em subpastas e as ordena pelo caminho em ordem natural (1, 2, 10). Você pode editar a ordem pelo lápis do volume e localizar os arquivos em **Filtros → Formato**. Mantenha o pacote original no local de importação. A opção **Excluir do computador** envia o pacote inteiro para a Lixeira do Windows.
+
+Arquivos protegidos por senha e pacotes divididos em partes não têm suporte. Um PDF ou outro arquivo compactado dentro do ZIP ou RAR não é tratado como página. Importe esses livros separadamente.
 
 ## Ler
 
@@ -55,7 +61,7 @@ npm.cmd ci
 npm.cmd run tauri dev
 ```
 
-Para gerar a distribuição, encerre o modo de desenvolvimento e execute na raiz do projeto.
+Para gerar a distribuição, instale o 7-Zip em `C:\Program Files\7-Zip`, encerre o modo de desenvolvimento e execute na raiz do projeto.
 
 ```powershell
 npm.cmd test

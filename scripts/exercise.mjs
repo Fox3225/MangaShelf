@@ -53,6 +53,36 @@ export async function exercise(p, shot, pid) {
         .toString()
         .trim(),
     );
+  await open("Viagem");
+  for (const [index, format] of ["ZIP", "RAR"].entries()) {
+    assert.match(
+      await p.locator(".unit").nth(index).innerText(),
+      new RegExp(format + " · 3 pág"),
+    );
+    await unit(index);
+    const page = p.getByLabel("Página", { exact: true });
+    assert.equal(await page.inputValue(), "2");
+    for (const [number, width] of [
+      [2, 700],
+      [3, 680],
+      [1, 600],
+    ]) {
+      if (number === 3) await key("End");
+      if (number === 1) await key("Home");
+      const image = p.locator('.sheet img[alt="Página ' + number + '"]');
+      await image.waitFor();
+      assert.equal(
+        await image.evaluate(async (img) => {
+          await img.decode();
+          return img.naturalWidth;
+        }),
+        width,
+      );
+    }
+    await close();
+    log(format, "retomada e leitura das três imagens em subpasta");
+  }
+  await click("Voltar");
   await open("Aurora");
   await unit(0);
   await mode("Individual");

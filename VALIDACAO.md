@@ -1,4 +1,4 @@
-# Validação do MangaShelf 0.1.1
+# Validação do MangaShelf 0.2.0
 
 Ambiente Windows x64 com Rust 1.100, Node 26, npm 11, Tauri 2, WebView2 159 e SQLite incorporado. Acervo sintético criado em perfil separado. A execução de interface usa Playwright com o contexto do WebView2 em modo offline. A máquina permaneceu conectada para a obtenção das dependências de compilação.
 
@@ -6,25 +6,27 @@ Ambiente Windows x64 com Rust 1.100, Node 26, npm 11, Tauri 2, WebView2 159 e SQ
 
 | Cenário | Resultado observado |
 | --- | --- |
-| Importar e reiniciar | Sete fontes válidas, três obras. Capas JPEG com conteúdo, segunda página decodificada para PDF, CBZ, CBR, EPUB fixo, EPUB de texto e duas pastas. Após reiniciar o processo, as sete posições e notas foram recuperadas. |
+| Importar e reiniciar | Nove fontes válidas, quatro obras. Capas JPEG com conteúdo e segunda página decodificada para PDF, CBZ, CBR, ZIP, RAR, EPUB fixo, EPUB de texto e duas pastas. Após reiniciar o processo, as nove posições e notas foram recuperadas. |
+| ZIP e RAR | A obra Viagem foi importada pela varredura de pasta. A importação direta dos dois arquivos também foi verificada. O leitor abriu as três imagens na subpasta de cada volume em ordem natural (1.jpg, 2.png, 10.webp) e ignorou um arquivo de texto. Após reiniciar, a pasta ainda continha apenas os dois pacotes, com SHA-256 inalterado. O RAR de teste usou RAR5 sem modo sólido. |
+| Filtros e ordem das páginas | Em uma cópia portátil da compilação de produção, cada filtro (ZIP e RAR) retornou apenas Viagem. Em ambos os volumes, mover a segunda página para o início e salvar alterou a ordem no editor e no leitor. O teste usou uma cópia do perfil sintético. |
 | Aurora | Uma obra com volumes 01 PDF, 02 CBZ, 03 CBR e 04 EPUB. O botão de continuação abriu o CBZ depois da última página do PDF. |
 | Horizonte | Dois capítulos. O primeiro com 1.jpg, 2.png e 10.webp e o segundo com 001.jpeg e 002.JPG. A adição de 11.jpg atualizou a mesma fonte e preservou a página salva. |
 | Salvar unidade | O teste separou o segundo capítulo em outra obra, recarregou a interface e verificou as duas obras. Depois reuniu os capítulos, editou sem mudar a obra e recarregou novamente. Tanto com a pasta disponível quanto com a pasta ausente, os dados exibidos foram preservados e a interface permaneceu visível. |
 | Fit | O ajuste por altura ocupou os 710 px disponíveis. O ajuste por largura ocupou 1.270 px, com rolagem vertical, sem distorção ou rolagem horizontal. O modo escolhido foi recuperado ao reabrir a obra. |
 | Tela cheia | Entrada pelo botão e por F11. A área de leitura ocupou 1.920 × 1.080 px, sem barras ou painéis. O X apareceu no centro superior e permitiu voltar à janela com a página e a posição de rolagem preservadas. |
 | EPUB | Teste de layout fixo com viewport e imagem local e teste ajustável com dois itens de texto. A âncora do parágrafo “Trecho 84” persistiu ao aumentar o tamanho de letra e fechar e reabrir o leitor. Na reinicialização, o perfil recuperou o identificador interno de trecho. |
-| Edição e filtro | A camada de catálogo aplicou tags, favorito e autores a várias obras e recuperou os dados após reiniciar. Na interface, edição em massa e busca Fantasia + Romance - Isekai retornaram as quatro obras do segundo ensaio após recarregar. Um teste unitário cobre explicitamente a exclusão de uma obra com Isekai. |
-| Duplicatas e realocação | Segunda varredura ignorou sete fontes. Um arquivo foi movido no diretório sintético. A rotina de religação manteve os identificadores e a posição. |
-| Falhas e cancelamento | Pasta ausente e CBZ inválido relatados separadamente durante a importação válida. Sinal de cancelamento interrompeu a varredura. A operação seguinte prosseguiu. |
+| Edição e filtro | A camada de catálogo aplicou tags, favorito e autores a várias obras e recuperou os dados após reiniciar. Na interface, edição em massa e busca Fantasia + Romance - Isekai retornaram as cinco obras do segundo ensaio após recarregar. Um teste unitário cobre explicitamente a exclusão de uma obra com Isekai. |
+| Duplicatas e realocação | Segunda varredura ignorou nove fontes. Um arquivo foi movido no diretório sintético. A rotina de religação manteve os identificadores e a posição. |
+| Falhas e cancelamento | Pasta ausente, CBZ inválido, ZIP sem imagens e RAR inválido relatados separadamente durante a importação válida. Sinal de cancelamento interrompeu a varredura. A operação seguinte prosseguiu. |
 | Lixeira e restauração | Remoção lógica manteve a imagem original acessível. Backup do perfil de teste, prévia e restauração na base de teste. Capa personalizada, histórico e anotação recuperados. Integridade, chaves estrangeiras e reversão de uma transação inválida verificadas. |
 | Modos de leitura | Dois elementos de página carregados em modo duplo. A retomada de uma imagem alta manteve a distância de 1.800 px até o final. A altura total mudou em 107 px porque páginas distantes voltaram ao tamanho estimado. |
 | Pacotes | Instalador NSIS e ZIP extraídos em diretórios de teste. EXE do aplicativo e instalador do WebView2 comparados por SHA-256 em ambos. Arquivo portátil iniciado depois da extração. Biblioteca vazia, banco criado em Dados, licenças acessíveis offline. Janelas de 1280×820 e 800×600 inspecionadas. |
 
-Os cinco testes TypeScript e os três testes Rust passaram. A auditoria do npm terminou sem alertas. O Vite emitiu aviso de tamanho do módulo principal, com cerca de 834 kB antes da compressão. O código de validação e os acervos de exemplo ficam fora da distribuição.
+Os seis testes TypeScript e os quatro testes Rust passaram. A auditoria do npm terminou sem alertas. O Vite emitiu aviso de tamanho do módulo principal, com cerca de 834 kB antes da compressão. O código de validação e os acervos de exemplo ficam fora da distribuição.
 
 ## Memória
 
-Em um CBZ de 180 páginas WebP sintéticas de 680 × 2.800 px, o teste navegou por oito pontos do livro. A soma dos conjuntos de trabalho do processo principal e dos subprocessos foi 533, 552, 564 e 577 MiB. Ao fim, havia uma imagem montada na área de leitura. A soma pode incluir memória compartilhada. São amostras, sem medição do pico absoluto. Uma obra real com imagens grandes e variadas pode consumir mais.
+Em um CBZ de 180 páginas WebP sintéticas de 680 × 2.800 px, o teste navegou por oito pontos do livro. A soma dos conjuntos de trabalho do processo principal e dos subprocessos foi 538, 565, 578 e 592 MiB. Ao fim, havia uma imagem montada na área de leitura. A soma pode incluir memória compartilhada. São amostras, sem medição do pico absoluto. Uma obra real com imagens grandes e variadas pode consumir mais.
 
 ## Verificações pendentes e limites
 

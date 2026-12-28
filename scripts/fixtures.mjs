@@ -65,6 +65,36 @@ execFileSync(
   { cwd: src, windowsHide: true },
 );
 save("Aurora - Vol. 03.cbr", readFileSync(join(src, "file.rar")));
+const packs = join(base, "Pacotes");
+folder(packs);
+folder(join(src, "Parte 1"));
+const nested = {
+  "Parte 1/10.webp": c,
+  "Parte 1/2.png": b,
+  "Parte 1/1.jpg": a,
+  "leia-me.txt": str("Teste"),
+};
+save("Pacotes/Viagem - Vol. 01.ZIP", zipSync(nested));
+for (const [name, data] of Object.entries(nested))
+  writeFileSync(join(src, name), data);
+execFileSync(
+  "C:/Program Files/WinRAR/Rar.exe",
+  [
+    "a",
+    "-ma5",
+    "-s-",
+    "-m3",
+    "-idq",
+    join(packs, "Viagem - Vol. 02.rar"),
+    ...Object.keys(nested),
+  ],
+  { cwd: src, windowsHide: true },
+);
+writeFileSync(
+  join(root, "sem-paginas.zip"),
+  zipSync({ "texto.txt": str("Teste") }),
+);
+writeFileSync(join(root, "invalido.rar"), "invalido");
 for (const fixed of [true, false]) {
   const title = fixed ? "Aurora" : "Maré";
   const content = {

@@ -12,6 +12,41 @@ fn sandbox() -> PathBuf {
     p
 }
 #[test]
+fn native_archives_are_read_in_place() -> Result<()> {
+    use std::io::Write;
+    let root = sandbox();
+    let zip = root.join("Volume.ZiP");
+    let rar = root.join("Volume.RAR");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&zip)?);
+    for name in [
+        "parte/2.jpg",
+        "parte/10.png",
+        "../fora.jpg",
+        "__MACOSX/x.jpg",
+    ] {
+        writer.start_file(name, zip::write::SimpleFileOptions::default())?;
+        writer.write_all(name.as_bytes())?;
+    }
+    drop(writer.finish()?);
+    fs::write(&rar, b"invalid")?;
+    let z = zip.to_str().unwrap();
+    let r = rar.to_str().unwrap();
+    let scan = media::scan(vec![root.to_str().unwrap().to_owned()])?;
+    assert_eq!(scan["paths"].as_array().unwrap().len(), 2);
+    let info = media::inspect(z, "")?;
+    assert_eq!(info["format"], "ZIP");
+    assert_eq!(info["names"], json!(["parte/2.jpg", "parte/10.png"]));
+    assert_eq!(media::read(z, "parte/2.jpg", 0, 0)?, b"parte/2.jpg");
+    assert!(media::read(z, "../fora.jpg", 0, 0).is_err());
+    assert!(media::inspect(r, "").is_err());
+    assert!(media::read(r, "../fora.jpg", 0, 0).is_err());
+    assert_eq!(fs::read_dir(&root)?.count(), 2);
+    fs::remove_file(zip)?;
+    fs::remove_file(rar)?;
+    fs::remove_dir(root)?;
+    Ok(())
+}
+#[test]
 fn restrict_pages_and_removal() -> Result<()> {
     let p = sandbox();
     for name in ["pagina.JPG", "2.png", "outro.txt", ".ignorar.png"] {

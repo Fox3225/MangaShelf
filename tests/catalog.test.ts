@@ -12,6 +12,7 @@ import {
   resume,
   pages,
   progress,
+  formats,
   type Source,
 } from "../src/model";
 const source = (
@@ -40,6 +41,17 @@ test("Aurora e Horizonte", () => {
     num: "01",
   });
   assert.deepEqual(["10.webp", "1.jpg", "2.png"].sort(natural), source().pages);
+});
+test("ZIP e RAR preservam o formato original e podem ser filtrados", () => {
+  for (const format of ["ZIP", "RAR"]) {
+    assert.ok(formats.includes(format));
+    const work = newWork("Viagem");
+    const unit = newUnit(source(format));
+    work.units = [unit];
+    assert.equal(unit.num, "Aurora");
+    assert.ok(matches(work, { format }));
+    assert.ok(!matches(work, { format: format === "ZIP" ? "CBZ" : "CBR" }));
+  }
 });
 test("Decimais, zeros e extras", () => {
   const items = [

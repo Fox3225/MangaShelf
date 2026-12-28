@@ -67,7 +67,8 @@ export const statuses = [
   "Não iniciados",
 ];
 export const types = ["Mangá", "Manhwa", "Manhua", "HQ", "Livro"];
-export const formats = ["PDF", "CBZ", "CBR", "EPUB", "Pasta"];
+export const imageArchives = ["CBZ", "CBR", "ZIP", "RAR"];
+export const formats = ["PDF", ...imageArchives, "EPUB", "Pasta"];
 export const fields: Record<string, string> = {
   title: "Título",
   original: "Título original",

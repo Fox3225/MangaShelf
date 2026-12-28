@@ -121,7 +121,9 @@ export function Welcome() {
         </div>
         <div>
           <h3>Arraste arquivos ou pastas para cá</h3>
-          <p>PDF, CBZ, CBR, EPUB e pastas com imagens JPG, PNG ou WEBP</p>
+          <p>
+            PDF, EPUB, CBZ, CBR, ZIP, RAR e pastas com imagens JPG, PNG ou WEBP
+          </p>
         </div>
       </div>
     </div>

@@ -117,7 +117,7 @@ fn api(root: &Path, op: &str, v: V) -> Result<V> {
         "info" => return Ok(json!({"root":root,"cache":cache::dir(root),"pin":pin.exists()})),
         "files" => {
             return Ok(json!(picker
-                .add_filter("Livros", &["pdf", "cbz", "cbr", "epub"])
+                .add_filter("Livros", media::BOOK_EXTENSIONS)
                 .pick_files()
                 .unwrap_or_default()))
         }
